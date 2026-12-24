@@ -124,6 +124,9 @@
                 </div>
 
                 <div id="viewerActions" class="hidden flex items-center gap-2 shrink-0">
+                    <a id="openPdfNewTabBtn" href="#" target="_blank" rel="noopener" class="hidden bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-1">
+                        <span>↗ 새 탭</span>
+                    </a>
                     <button id="fullscreenBtn" class="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white border border-slate-600 px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-1">
                         <span id="fullscreenIcon">⛶</span>
                         <span id="fullscreenBtnText">전체화면</span>
@@ -255,6 +258,8 @@
         const emptyViewerMessage = document.getElementById('emptyViewerMessage');
         const scoreImage = document.getElementById('scoreImage');
         const scorePdfViewer = document.getElementById('scorePdfViewer');
+        const openPdfNewTabBtn = document.getElementById('openPdfNewTabBtn');
+        let currentPdfBlobUrl = null;
         const fullscreenBtn = document.getElementById('fullscreenBtn');
         const fullscreenIcon = document.getElementById('fullscreenIcon');
         const fullscreenBtnText = document.getElementById('fullscreenBtnText');
@@ -662,15 +667,41 @@
         function selectScore(item) {
             selectedScoreId = item.id;
             currentScoreTitle.textContent = item.title;
+
+            // 기존 PDF Blob URL 메모리 해제
+            if (currentPdfBlobUrl) {
+                URL.revokeObjectURL(currentPdfBlobUrl);
+                currentPdfBlobUrl = null;
+            }
+
             const isPdf = item.fileType === 'pdf' || (item.imageData && item.imageData.startsWith('data:application/pdf'));
             if (isPdf) {
                 scoreImage.classList.add('hidden');
                 scoreImage.src = '';
-                scorePdfViewer.src = item.imageData;
+                try {
+                    const dataUrl = item.imageData;
+                    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                    const binary = atob(base64);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) {
+                        bytes[i] = binary.charCodeAt(i);
+                    }
+                    const blob = new Blob([bytes], { type: 'application/pdf' });
+                    currentPdfBlobUrl = URL.createObjectURL(blob);
+                    scorePdfViewer.src = currentPdfBlobUrl;
+                    openPdfNewTabBtn.href = currentPdfBlobUrl;
+                } catch (err) {
+                    console.error('PDF 변환 오류:', err);
+                    scorePdfViewer.src = item.imageData;
+                    openPdfNewTabBtn.href = item.imageData;
+                }
                 scorePdfViewer.classList.remove('hidden');
+                openPdfNewTabBtn.classList.remove('hidden');
             } else {
                 scorePdfViewer.classList.add('hidden');
                 scorePdfViewer.src = '';
+                openPdfNewTabBtn.classList.add('hidden');
+                openPdfNewTabBtn.href = '#';
                 scoreImage.src = item.imageData;
                 scoreImage.classList.remove('hidden');
             }
@@ -961,22 +992,31 @@
                     beatsPerMeasure: 4
                 };
 
-                const transaction = db.transaction([STORE_NAME], 'readwrite');
-                const store = transaction.objectStore(STORE_NAME);
-                const request = store.add(newScore);
+                try {
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const store = transaction.objectStore(STORE_NAME);
+                    const request = store.add(newScore);
 
-                request.onsuccess = (event) => {
-                    const newId = event.target.result;
-                    closeAddModal();
-                    showToast(`'${title}' 악보가 저장되었습니다!`);
-                    loadAllScores().then(() => {
-                        const savedItem = allScores.find(s => s.id === newId);
-                        if (savedItem) selectScore(savedItem);
-                    });
-                };
-                request.onerror = () => {
-                    showToast('악보 저장 중 오류가 발생했습니다.');
-                };
+                    request.onsuccess = (event) => {
+                        const newId = event.target.result;
+                        closeAddModal();
+                        showToast(`'${title}' 악보가 저장되었습니다!`);
+                        loadAllScores().then(() => {
+                            const savedItem = allScores.find(s => s.id === newId);
+                            if (savedItem) selectScore(savedItem);
+                        });
+                    };
+                    request.onerror = (err) => {
+                        console.error('DB 저장 오류:', err);
+                        showToast('저장 공간이 부족하거나 PDF 저장 중 오류가 발생했습니다.');
+                    };
+                } catch (err) {
+                    console.error('트랜잭션 오류:', err);
+                    showToast('악보 저장에 실패했습니다. (파일 크기를 확인해 주세요)');
+                }
+            };
+            reader.onerror = () => {
+                showToast('파일을 읽는 중 오류가 발생했습니다.');
             };
             reader.readAsDataURL(file);
         });
@@ -1015,11 +1055,17 @@
                 deleteTargetId = null;
                 if (selectedScoreId === targetId) {
                     selectedScoreId = null;
+                    if (currentPdfBlobUrl) {
+                        URL.revokeObjectURL(currentPdfBlobUrl);
+                        currentPdfBlobUrl = null;
+                    }
                     currentScoreTitle.textContent = '악보를 선택해 주세요';
                     scoreImage.classList.add('hidden');
                     scoreImage.src = '';
                     scorePdfViewer.classList.add('hidden');
                     scorePdfViewer.src = '';
+                    openPdfNewTabBtn.classList.add('hidden');
+                    openPdfNewTabBtn.href = '#';
                     emptyViewerMessage.classList.remove('hidden');
                     viewerActions.classList.add('hidden');
                 }
