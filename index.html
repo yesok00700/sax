@@ -688,11 +688,11 @@
                     }
                     const blob = new Blob([bytes], { type: 'application/pdf' });
                     currentPdfBlobUrl = URL.createObjectURL(blob);
-                    scorePdfViewer.src = currentPdfBlobUrl;
+                    scorePdfViewer.src = `${currentPdfBlobUrl}#toolbar=0&navpanes=0&scrollbar=1`;
                     openPdfNewTabBtn.href = currentPdfBlobUrl;
                 } catch (err) {
                     console.error('PDF 변환 오류:', err);
-                    scorePdfViewer.src = item.imageData;
+                    scorePdfViewer.src = `${item.imageData}#toolbar=0&navpanes=0&scrollbar=1`;
                     openPdfNewTabBtn.href = item.imageData;
                 }
                 scorePdfViewer.classList.remove('hidden');
