@@ -126,15 +126,7 @@
                 <div id="viewerActions" class="hidden flex items-center gap-2 shrink-0">
                     <button id="fullscreenBtn" class="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white border border-slate-600 px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-1">
                         <span id="fullscreenIcon">⛶</span>
-                        <span id="fullscreenBtnText">전체화면</span>
-                    </button>
-                    <button id="deleteScoreBtn" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-lg text-sm transition">
-                        삭제
-                    </button>
-                </div>
-            </div>
-
-            <!-- 악보 이미지 표시 공간 -->
+            <!-- 악보 이미지 및 PDF 표시 공간 -->
             <div id="imageContainer" class="flex-1 overflow-auto flex items-start justify-center p-2 sm:p-4">
                 <div id="emptyViewerMessage" class="flex flex-col items-center justify-center h-full text-slate-400 gap-3 text-center p-6">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -143,6 +135,7 @@
                     <p class="text-lg font-medium">왼쪽 목록에서 악보를 선택하거나<br>상단의 '악보 추가' 버튼으로 등록하세요.</p>
                 </div>
                 <img id="scoreImage" src="" alt="악보 이미지" class="hidden max-w-full h-auto rounded shadow-2xl bg-white" />
+                <iframe id="scorePdfViewer" src="" title="PDF 악보 뷰어" class="hidden w-full h-full min-h-[75vh] rounded shadow-2xl bg-white border-0"></iframe>
             </div>
         </section>
     </main>
@@ -156,8 +149,8 @@
             </div>
             <form id="addScoreForm" class="p-5 space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">1. 악보 그림 파일 선택</label>
-                    <input type="file" id="scoreFileInput" accept="image/*" required
+                    <label class="block text-sm font-bold text-slate-700 mb-1">1. 악보 파일 선택 (이미지 / PDF)</label>
+                    <input type="file" id="scoreFileInput" accept="image/*,application/pdf" required
                         class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-slate-300 rounded-lg p-1 cursor-pointer">
                 </div>
                 <div>
@@ -168,7 +161,14 @@
                 <div id="previewContainer" class="hidden">
                     <p class="text-xs font-bold text-slate-500 mb-1">미리보기</p>
                     <div class="border border-slate-200 rounded-lg p-2 bg-slate-50 max-h-40 overflow-auto flex justify-center">
-                        <img id="filePreview" src="" alt="미리보기" class="max-h-36 object-contain rounded">
+                        <img id="filePreview" src="" alt="미리보기" class="hidden max-h-36 object-contain rounded">
+                        <div id="pdfPreviewInfo" class="hidden flex items-center gap-3 py-3 px-2 w-full">
+                            <div class="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center font-bold text-xs shrink-0">PDF</div>
+                            <div class="min-w-0 flex-1">
+                                <p id="pdfPreviewName" class="text-sm font-bold text-slate-800 truncate"></p>
+                                <p id="pdfPreviewSize" class="text-xs text-slate-500"></p>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="flex gap-2 pt-2">
@@ -246,6 +246,7 @@
         const viewerActions = document.getElementById('viewerActions');
         const emptyViewerMessage = document.getElementById('emptyViewerMessage');
         const scoreImage = document.getElementById('scoreImage');
+        const scorePdfViewer = document.getElementById('scorePdfViewer');
         const fullscreenBtn = document.getElementById('fullscreenBtn');
         const fullscreenIcon = document.getElementById('fullscreenIcon');
         const fullscreenBtnText = document.getElementById('fullscreenBtnText');
@@ -257,10 +258,9 @@
         const scoreTitleInput = document.getElementById('scoreTitleInput');
         const previewContainer = document.getElementById('previewContainer');
         const filePreview = document.getElementById('filePreview');
-
-        const deleteModal = document.getElementById('deleteModal');
-        const deleteTargetName = document.getElementById('deleteTargetName');
-        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const pdfPreviewInfo = document.getElementById('pdfPreviewInfo');
+        const pdfPreviewName = document.getElementById('pdfPreviewName');
+        const pdfPreviewSize = document.getElementById('pdfPreviewSize');
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
         // 이름 수정 모달 관련 DOM 및 상태
@@ -511,13 +511,15 @@
                 const savedBpm = item.bpm || 100;
                 const savedBeats = item.beatsPerMeasure || 4;
                 const timeSigLabel = savedBeats === 6 ? '6/8' : `${savedBeats}/4`;
+                const isPdf = item.fileType === 'pdf' || (item.imageData && item.imageData.startsWith('data:application/pdf'));
+                const pdfBadge = isPdf ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-600 rounded align-middle">PDF</span>' : '';
 
                 btn.innerHTML = `
-                    <div class="w-9 h-9 rounded-lg ${isSelected ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-500'} flex items-center justify-center shrink-0 font-bold">
-                        ♪
+                    <div class="w-9 h-9 rounded-lg ${isSelected ? 'bg-amber-400 text-slate-900' : (isPdf ? 'bg-red-50 text-red-500' : 'bg-slate-100 text-slate-500')} flex items-center justify-center shrink-0 font-bold text-xs">
+                        ${isPdf ? 'PDF' : '♪'}
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="font-medium text-base truncate">${highlightedTitle}</div>
+                        <div class="font-medium text-base truncate">${highlightedTitle}${pdfBadge}</div>
                         <div class="text-xs ${isSelected ? 'text-amber-700' : 'text-slate-400'} mt-0.5">${savedBpm} BPM · ${timeSigLabel}</div>
                     </div>
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-40 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -652,8 +654,18 @@
         function selectScore(item) {
             selectedScoreId = item.id;
             currentScoreTitle.textContent = item.title;
-            scoreImage.src = item.imageData;
-            scoreImage.classList.remove('hidden');
+            const isPdf = item.fileType === 'pdf' || (item.imageData && item.imageData.startsWith('data:application/pdf'));
+            if (isPdf) {
+                scoreImage.classList.add('hidden');
+                scoreImage.src = '';
+                scorePdfViewer.src = item.imageData;
+                scorePdfViewer.classList.remove('hidden');
+            } else {
+                scorePdfViewer.classList.add('hidden');
+                scorePdfViewer.src = '';
+                scoreImage.src = item.imageData;
+                scoreImage.classList.remove('hidden');
+            }
             emptyViewerMessage.classList.add('hidden');
             viewerActions.classList.remove('hidden');
 
@@ -752,9 +764,10 @@
             const backupData = {
                 version: 1,
                 exportedAt: new Date().toISOString(),
-                scores: allScores.map(({ title, imageData, bpm, beatsPerMeasure }) => ({
+                scores: allScores.map(({ title, imageData, fileType, bpm, beatsPerMeasure }) => ({
                     title,
                     imageData,
+                    fileType: fileType || (imageData && imageData.startsWith('data:application/pdf') ? 'pdf' : 'image'),
                     bpm: bpm || 100,
                     beatsPerMeasure: beatsPerMeasure || 4
                 }))
@@ -810,9 +823,11 @@
                                 return; // 이미 존재하는 중복 파일은 제외
                             }
                             existingKeys.add(key); // 백업 파일 내 중복도 방지
+                            const detectedType = item.fileType || (item.imageData.startsWith('data:application/pdf') ? 'pdf' : 'image');
                             store.add({
                                 title: item.title,
                                 imageData: item.imageData,
+                                fileType: detectedType,
                                 bpm: item.bpm || 100,
                                 beatsPerMeasure: item.beatsPerMeasure || 4
                             });
@@ -866,7 +881,9 @@
         function openAddModal() {
             addScoreForm.reset();
             previewContainer.classList.add('hidden');
+            filePreview.classList.add('hidden');
             filePreview.src = '';
+            pdfPreviewInfo.classList.add('hidden');
             addModal.classList.remove('hidden');
         }
 
@@ -878,24 +895,40 @@
         closeAddModalBtn.addEventListener('click', closeAddModal);
         cancelAddBtn.addEventListener('click', closeAddModal);
 
-        // 파일 선택 시 파일명 자동 입력 및 미리보기 표시
+        // 파일 선택 시 파일명 자동 입력 및 이미지/PDF 미리보기 표시
         scoreFileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) {
                 previewContainer.classList.add('hidden');
                 return;
             }
-            // 확장자를 제외한 파일명을 곡 제목에 자동 입력
-            const baseName = file.name.replace(/\.[^/.]+$/, '');
+            // 확장자를 제외한 파일명을 곡 제목에 자동 입력 (NFC 정규화)
+            const baseName = file.name.replace(/\.[^/.]+$/, '').normalize('NFC');
             if (!scoreTitleInput.value.trim()) {
                 scoreTitleInput.value = baseName;
             }
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                filePreview.src = ev.target.result;
+
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            if (isPdf) {
+                filePreview.classList.add('hidden');
+                filePreview.src = '';
+                pdfPreviewName.textContent = file.name.normalize('NFC');
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                pdfPreviewSize.textContent = file.size >= 1024 * 1024
+                    ? `용량: ${sizeMB} MB`
+                    : `용량: ${Math.max(1, Math.round(file.size / 1024))} KB`;
+                pdfPreviewInfo.classList.remove('hidden');
                 previewContainer.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
+            } else {
+                pdfPreviewInfo.classList.add('hidden');
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    filePreview.src = ev.target.result;
+                    filePreview.classList.remove('hidden');
+                    previewContainer.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
         });
 
         // 악보 저장 실행
@@ -909,11 +942,13 @@
                 return;
             }
 
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
             const reader = new FileReader();
             reader.onload = (ev) => {
                 const newScore = {
                     title: title,
                     imageData: ev.target.result,
+                    fileType: isPdf ? 'pdf' : 'image',
                     bpm: 100,
                     beatsPerMeasure: 4
                 };
@@ -975,6 +1010,8 @@
                     currentScoreTitle.textContent = '악보를 선택해 주세요';
                     scoreImage.classList.add('hidden');
                     scoreImage.src = '';
+                    scorePdfViewer.classList.add('hidden');
+                    scorePdfViewer.src = '';
                     emptyViewerMessage.classList.remove('hidden');
                     viewerActions.classList.add('hidden');
                 }
