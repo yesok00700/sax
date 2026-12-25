@@ -1436,63 +1436,72 @@ function localStorageUsable(){
     return true;
   }catch(e){ return false; }
 }
-/* IndexedDB 저장이 실패하면 한 단계 아래 저장소로 내려간다 */
-function downgradeStorage(){
-  if(writeLocalScores()) storageMode='local';
-  else storageMode='memory';
-  setStorageWarning(storageMode);
-  return storageMode;
+/* 기본 저장소 쓰기가 실패해도 저장 방식은 바꾸지 않고, 실패한 곡만 임시 공간에 둔다.
+   다음에 열 때 기본 저장소로 옮긴다. */
+function editLocal(ids, add){
+  try{
+    var arr=(loadLocalScores()||[]).filter(function(x){ return x && ids.indexOf(x.id)===-1; })
+      .concat(add.filter(function(x){ return x.kind!=='video'; }));
+    if(arr.length) window.localStorage.setItem(LOCAL_KEY, JSON.stringify(arr));
+    else window.localStorage.removeItem(LOCAL_KEY);
+    return true;
+  }catch(e){ return false; }
 }
-function putNow(score){
-  mirror.set(score.id,score);
-  if(storageMode==='idb' && db){
-    return idbOp('readwrite',function(s){ return s.put(score); })
-      .then(function(){ return 'idb'; })
-      .catch(function(){
-        var mode=downgradeStorage();
-        return score.kind==='video'?'memory':mode;
-      });
-  }
-  if(storageMode==='local'){
-    if(writeLocalScores()) return Promise.resolve(score.kind==='video'?'memory':'local');
-    storageMode='memory'; setStorageWarning('memory');
-    return Promise.resolve('memory');
-  }
-  return Promise.resolve('memory');
-}
+function hasVideo(items){ return items.some(function(x){ return x.kind==='video'; }); }
 function putManyNow(items){
   items.forEach(function(item){ mirror.set(item.id,item); });
+  var ids=items.map(function(x){ return x.id; });
   if(storageMode==='idb' && db){
     return idbOp('readwrite',function(s){
       var last=null;
       items.forEach(function(item){ last=s.put(item); });
       return last;
-    }).then(function(){ return 'idb'; })
+    }).then(function(){ editLocal(ids,[]); return 'idb'; })
       .catch(function(){
-        var mode=downgradeStorage();
-        return items.some(function(item){ return item.kind==='video'; })?'memory':mode;
+        return editLocal(ids,items) && !hasVideo(items) ? 'local' : 'memory';
       });
   }
   if(storageMode==='local'){
-    if(writeLocalScores()){
-      return Promise.resolve(items.some(function(item){ return item.kind==='video'; })?'memory':'local');
-    }
+    if(writeLocalScores()) return Promise.resolve(hasVideo(items)?'memory':'local');
     storageMode='memory'; setStorageWarning('memory');
-    return Promise.resolve('memory');
   }
   return Promise.resolve('memory');
 }
+function putNow(score){ return putManyNow([score]); }
 function removeNow(id){
-  mirror.delete(id);
   if(storageMode==='idb' && db){
     return idbOp('readwrite',function(s){ return s.delete(id); })
-      .then(function(){ return 'idb'; })
-      .catch(function(){ return downgradeStorage(); });
+      .then(function(){ mirror.delete(id); editLocal([id],[]); return 'idb'; });
   }
+  mirror.delete(id);
   if(storageMode==='local' && !writeLocalScores()){
     storageMode='memory'; setStorageWarning('memory');
   }
   return Promise.resolve(storageMode);
+}
+/* 모두 교체: 지우기와 저장을 한 묶음으로 처리해, 실패하면 기존 악보가 그대로 남는다 */
+function replaceNow(items){
+  function done(mode){
+    mirror.clear();
+    items.forEach(function(x){ mirror.set(x.id,x); });
+    return mode;
+  }
+  if(storageMode==='idb' && db){
+    return idbOp('readwrite',function(s){
+      try{ s.clear(); items.forEach(function(x){ s.put(x); }); }
+      catch(e){ s.transaction.abort(); throw e; }
+    }).then(function(){
+      try{ window.localStorage.removeItem(LOCAL_KEY); }catch(e){}
+      return done('idb');
+    });
+  }
+  if(storageMode==='local'){
+    try{
+      window.localStorage.setItem(LOCAL_KEY, JSON.stringify(items.filter(function(x){ return x.kind!=='video'; })));
+    }catch(e){ return Promise.reject(e); }
+    return Promise.resolve(done(hasVideo(items)?'memory':'local'));
+  }
+  return Promise.resolve(done('memory'));
 }
 function clearNow(){
   /* 임시 저장 공간(localStorage)에 예전 악보가 남아 있으면, 기본 저장소가
@@ -1525,6 +1534,7 @@ var storage={
   put:function(score){ return afterReady(function(){ return putNow(score); }); },
   putMany:function(items){ return afterReady(function(){ return putManyNow(items); }); },
   remove:function(id){ return afterReady(function(){ return removeNow(id); }); },
+  replaceAll:function(items){ return afterReady(function(){ return replaceNow(items); }); },
   clear:function(){ return afterReady(function(){ return clearNow(); }); }
 };
 function initStorage(){
@@ -1533,15 +1543,13 @@ function initStorage(){
     return idbOp('readonly',function(s){ return s.getAll(); });
   }).then(function(all){
     (all||[]).forEach(function(item){ if(item && item.id) mirror.set(item.id,item); });
-    if(mirror.size===0){
-      /* 예전에 임시 저장 공간에 넣어 둔 악보가 있으면 가져와 옮긴다 */
-      var local=loadLocalScores();
-      if(local && local.length){
-        local.forEach(function(item){ if(item && item.id) mirror.set(item.id,item); });
-        return putManyNow(Array.from(mirror.values()));
-      }
-    }
-    return null;
+    /* 임시 공간에 남은 악보는 한 번 옮기고 비운다 */
+    var moved=(loadLocalScores()||[]).filter(function(x){
+      if(!x || !x.id) return false;
+      var cur=mirror.get(x.id);
+      return !cur || (x.updatedAt||0)>(cur.updatedAt||0);
+    });
+    return putManyNow(moved);
   }).catch(function(){
     db=null;
     var local=loadLocalScores();
@@ -1858,6 +1866,10 @@ function scheduleFit(){
   else setTimeout(run,16);
 }
 scoreImage.addEventListener('load',scheduleFit);
+scoreImage.addEventListener('error',function(){
+  var s=selectedScore();
+  if(s && s.kind==='image') viewerTitle.textContent=s.title+' — 열 수 없는 사진이에요. JPG로 다시 추가해 주세요';
+});
 /* 기기를 돌리거나 창 크기를 바꾸면 즉시 다시 맞춘다 */
 window.addEventListener('resize',scheduleFit);
 window.addEventListener('orientationchange',function(){
@@ -3152,7 +3164,12 @@ function readScoreFile(file){
           });
         };
         if(kind==='image'){
-          maybeCompressImage(dataUrl,mime,file.size,finish);
+          var probe=new Image();
+          probe.onload=function(){ maybeCompressImage(dataUrl,mime,file.size,finish); };
+          probe.onerror=function(){
+            reject(new Error('이 브라우저에서 열 수 없는 사진이에요(HEIC 등). JPG로 바꿔 추가해 주세요: '+file.name));
+          };
+          probe.src=dataUrl;
         }else{
           finish(dataUrl,mime,file.size);
         }
@@ -3758,10 +3775,7 @@ function finishImport(replace){
     : (items.length
         ? items.length+'개를 합쳤어요.'+(excluded?' 파일명과 형식이 같은 '+excluded+'개는 제외했어요.':'')
         : '합칠 새 파일이 없어요. 파일명과 형식이 같은 '+excluded+'개를 제외했어요.');
-  var chain=replace?storage.clear():Promise.resolve();
-  chain.then(function(){
-    return storage.putMany(replace?finalScores:items);
-  }).then(function(mode){
+  (replace?storage.replaceAll(finalScores):storage.putMany(items)).then(function(mode){
     scores=finalScores;
     closeModal('importModal');
     /* 보던 악보가 있어도 닫고 전체 파일명 목록을 보여준다 */
@@ -3777,6 +3791,11 @@ function finishImport(replace){
       toast(resultText, excluded||preservedVideos.length?6000:undefined);
     }
   }).catch(function(){
+    if(replace){
+      closeModal('importModal');
+      toast('복원하지 못했어요. 기존 악보는 그대로 있어요.',8000);
+      return;
+    }
     scores=finalScores;
     closeModal('importModal');
     clearViewer();
@@ -3797,7 +3816,7 @@ var beatIndicator=$('beatIndicator'), beatDots=$('beatDots'),
 var currentBpm=100, beatsPerMeasure=4;
 var audioCtx=null, isPlaying=false, schedulerTimer=null, drawFrame=null;
 var nextNoteTime=0, currentBeat=0, drawQueue=[];
-var saveMetronomeTimer=null;
+var saveMetronomeTimer=null, startSeq=0;
 
 function clampBpm(v){
   v=Math.round(Number(v)||100);
@@ -3867,6 +3886,7 @@ function scheduleClick(beat, time){
   osc.start(time); osc.stop(time+0.11);
 }
 function scheduler(){
+  if(nextNoteTime < audioCtx.currentTime - 0.1){ nextNoteTime=audioCtx.currentTime+0.06; drawQueue=[]; }
   while(nextNoteTime < audioCtx.currentTime + 0.12){
     scheduleClick(currentBeat,nextNoteTime);
     drawQueue.push({beat:currentBeat,time:nextNoteTime});
@@ -3892,7 +3912,9 @@ function startMetronome(){
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC){ toast('이 브라우저에서는 메트로놈 소리를 낼 수 없어요.'); return; }
   if(!audioCtx) audioCtx=new AC();
+  var seq=++startSeq;
   var begin=function(){
+    if(seq!==startSeq || isPlaying) return;
     isPlaying=true;
     currentBeat=0; drawQueue=[];
     nextNoteTime=audioCtx.currentTime+0.06;
@@ -3911,6 +3933,7 @@ function startMetronome(){
   }else begin();
 }
 function stopMetronome(){
+  startSeq++;
   isPlaying=false;
   clearInterval(schedulerTimer);
   if(drawFrame) cancelAnimationFrame(drawFrame);
@@ -3925,6 +3948,25 @@ function stopMetronome(){
 toggleBtn.addEventListener('click',function(){
   if(isPlaying) stopMetronome(); else startMetronome();
 });
+
+/* ---------- 화면 꺼짐 방지: 악보를 보거나 메트로놈이 울리는 동안 ---------- */
+var wakeLock=null, wakePending=false;
+function syncWake(){
+  if(!navigator.wakeLock) return;
+  var want=(isPlaying || !!selectedId) && document.visibilityState==='visible';
+  if(want && !wakeLock && !wakePending){
+    wakePending=true;
+    navigator.wakeLock.request('screen').then(function(lock){
+      wakePending=false; wakeLock=lock;
+      lock.addEventListener('release',function(){ if(wakeLock===lock) wakeLock=null; });
+    }).catch(function(){ wakePending=false; });
+  }else if(!want && wakeLock){
+    wakeLock.release().catch(function(){});
+    wakeLock=null;
+  }
+}
+setInterval(syncWake,1000);
+document.addEventListener('visibilitychange',syncWake);
 
 /* ---------- 시작 ---------- */
 /* 첫 화면은 항상 처음 상태다: 검색창 비어 있음, 악보추가 접힘, 배율 100%.
