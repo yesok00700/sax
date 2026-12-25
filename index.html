@@ -190,6 +190,17 @@
     font-size:11px; font-weight:800; letter-spacing:.06em; line-height:1.25;
     white-space:nowrap;
   }
+  /* 동영상은 PDF(빨강)와 구분되는 파란 '동영상' 표시를 붙인다 */
+  .video-tag{
+    flex:0 0 auto; padding:3px 7px; border-radius:6px;
+    background:#2456a6; color:#fff;
+    font-size:11px; font-weight:800; letter-spacing:.02em; line-height:1.25;
+    white-space:nowrap;
+  }
+  .add-note{
+    margin:10px 2px 0; font-size:13px; line-height:1.55; color:var(--muted);
+  }
+  .add-note b{color:var(--gold-2)}
   .icon-btn{
     width:42px; flex:0 0 auto; border-radius:10px; color:var(--muted);
     display:grid; place-items:center; align-self:center; height:48px;
@@ -286,6 +297,71 @@
   #pdfOpenNotice p{margin:0; max-width:520px; font-size:16.5px; font-weight:700; line-height:1.65; color:#ffe9b0}
   #pdfOpenNoticeBtn{min-height:64px; padding:0 32px; font-size:19px; border-radius:16px}
   #pdfOpenNoticeClose{min-height:48px; padding:0 18px; font-size:14.5px}
+
+  /* ---------- 동영상 ----------
+     동영상도 악보와 같은 자리(스테이지)를 가득 채우고, 그 아래에
+     재생·일시정지·앞뒤 이동·소리 조절 막대를 둔다.
+     맨 아래 메트로놈 한 줄은 동영상 아래에 그대로 보인다. */
+  #videoWrap{
+    position:absolute; inset:0; z-index:3;
+    display:flex; flex-direction:column; background:#000;
+  }
+  .video-screen{
+    flex:1 1 auto; min-height:0; position:relative;
+    display:flex; align-items:center; justify-content:center; background:#000;
+  }
+  #scoreVideo{
+    display:block; width:100%; height:100%; max-width:100%; max-height:100%;
+    object-fit:contain; background:#000; cursor:pointer;
+  }
+  #videoBigPlayBtn{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    min-height:64px; padding:0 30px; border-radius:999px;
+    background:rgba(10,17,32,.88); color:var(--gold-2);
+    border:2px solid var(--gold); font-size:19px; font-weight:800;
+    box-shadow:0 14px 38px rgba(0,0,0,.55); white-space:nowrap;
+  }
+  #videoBigPlayBtn:hover{background:rgba(24,41,78,.94)}
+  #videoErrorNotice{
+    position:absolute; inset:0; z-index:2;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; padding:24px; text-align:center; background:rgba(7,13,26,.94);
+  }
+  #videoErrorNotice p{margin:0; max-width:540px; font-size:16.5px; font-weight:700; line-height:1.65; color:#ffe9b0}
+  #videoErrorCloseBtn{min-height:52px; padding:0 22px; font-size:16px; border-radius:13px}
+  .video-controls{
+    flex:0 0 auto; display:flex; align-items:center; gap:8px;
+    padding:8px calc(10px + env(safe-area-inset-right,0px))
+            8px calc(10px + env(safe-area-inset-left,0px));
+    background:rgba(10,17,32,.96); border-top:1px solid var(--line-soft);
+    min-width:0;
+  }
+  .video-controls .btn{min-height:44px; padding:0 12px; font-size:14px; flex:0 0 auto}
+  #videoPlayBtn{min-width:104px}
+  #videoSeek{flex:1 1 90px; min-width:54px; accent-color:var(--gold); height:40px; cursor:pointer}
+  #videoTime{
+    flex:0 0 auto; min-width:92px; text-align:center;
+    font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  #videoMuteBtn{min-width:52px}
+  #videoVolume{flex:0 1 96px; min-width:52px; accent-color:var(--gold); height:40px; cursor:pointer}
+  @media (max-width:720px){
+    .video-controls{gap:5px; padding-left:7px; padding-right:7px}
+    .video-controls .btn{min-height:42px; padding:0 8px; font-size:13px}
+    #videoPlayBtn{min-width:82px}
+    #videoTime{min-width:76px; font-size:12px}
+    #videoVolume{flex-basis:62px; min-width:44px}
+    #videoBigPlayBtn{min-height:58px; padding:0 24px; font-size:17px}
+  }
+  @media (max-width:480px){
+    .video-controls{gap:4px}
+    .video-controls .btn{padding:0 6px; font-size:12.5px}
+    #videoPlayBtn{min-width:70px}
+    #videoSeek{min-width:40px}
+    #videoTime{display:none}
+    #videoMuteBtn{min-width:44px}
+    #videoVolume{flex-basis:48px; min-width:38px}
+  }
 
   /* ---------- 메트로놈 ----------
      맨 아래 메트로놈·박자 메뉴는 항상 한 줄로만 보인다.
@@ -657,7 +733,7 @@
   </div>
   <div class="header-actions">
     <button type="button" class="btn" id="listToggleBtn" aria-expanded="true" aria-controls="scoreList" title="검색을 비우고 총 악보 파일명 목록 보기">총 0곡</button>
-    <button type="button" class="btn" id="backupBtn" title="모든 악보를 백업 파일로 내려받기">
+    <button type="button" class="btn" id="backupBtn" title="악보(이미지·PDF)만 백업 파일로 내려받기 · 동영상은 백업에서 빠집니다">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
       백업
     </button>
@@ -681,7 +757,7 @@
   <h2>악보 추가</h2>
   <form id="addForm">
     <div class="field field-file">
-      <label for="scoreFileInput">1. 악보 파일 선택 (이미지 / PDF)</label>
+      <label for="scoreFileInput">1. 악보 파일 선택 (이미지 / PDF / 동영상)</label>
       <!-- accept를 걸지 않는다: 걸면 일부 Android 파일 선택기에서
            사진/PDF가 안 보이거나 회색으로 막힌다. 형식 검사는 고른 뒤에 한다.
            이 입력 요소는 계속 재사용한다: 새로 만들면 브라우저가 기억하는
@@ -694,6 +770,7 @@
     </div>
     <button type="submit" class="btn btn-gold" id="addSaveBtn">3. 저장하기</button>
   </form>
+  <p class="add-note">MP4 등 동영상도 추가할 수 있어요. <b>동영상은 백업에서 빠집니다.</b> 백업 파일에는 악보(이미지·PDF)만 들어가요.</p>
   </div>
 </section>
 
@@ -750,6 +827,25 @@
       </div>
       <div id="imageWrap" class="hidden"><img id="scoreImage" alt="선택한 악보" draggable="false" title="클릭·더블클릭: 전체화면 · 마우스 휠: 1%씩 확대/축소 · 드래그: 악보 이동" tabindex="0" role="button" aria-label="악보 그림 전체화면으로 열기"></div>
       <div id="pdfPagesWrap" class="hidden" aria-label="PDF 악보 그림"></div>
+      <div id="videoWrap" class="hidden" aria-label="동영상 재생">
+        <div class="video-screen">
+          <video id="scoreVideo" playsinline webkit-playsinline preload="metadata" title="동영상을 누르면 재생·일시정지"></video>
+          <button type="button" id="videoBigPlayBtn" class="hidden">▶ 재생</button>
+          <div id="videoErrorNotice" class="hidden" role="alert">
+            <p id="videoErrorText">이 동영상을 재생할 수 없어요.</p>
+            <button type="button" class="btn btn-gold" id="videoErrorCloseBtn">목록으로 돌아가기</button>
+          </div>
+        </div>
+        <div class="video-controls" aria-label="동영상 재생 조절">
+          <button type="button" class="btn btn-gold" id="videoPlayBtn" aria-label="동영상 재생">▶ 재생</button>
+          <button type="button" class="btn" id="videoBackBtn" aria-label="10초 뒤로">−10초</button>
+          <button type="button" class="btn" id="videoForwardBtn" aria-label="10초 앞으로">+10초</button>
+          <input type="range" id="videoSeek" min="0" max="1000" step="1" value="0" aria-label="동영상 위치 이동">
+          <span id="videoTime">0:00 / 0:00</span>
+          <button type="button" class="btn" id="videoMuteBtn" aria-label="소리 끄기" aria-pressed="false">소리</button>
+          <input type="range" id="videoVolume" min="0" max="1" step="0.05" value="1" aria-label="동영상 소리 크기">
+        </div>
+      </div>
       <div id="pdfLoading" class="hidden" role="status">PDF 악보를 그림으로 여는 중…</div>
       <!-- PDF를 그림으로 그리지 못했을 때만 악보 자리에 크게 나타나는 안내.
            맨 아래 메트로놈은 이 안내 아래에 그대로 보인다. -->
@@ -842,6 +938,23 @@
   </div>
 </div>
 
+<!-- 백업 안내: 동영상은 백업 파일에 넣지 않는다 -->
+<div class="modal-backdrop hidden" id="backupModal" role="alertdialog" aria-modal="true" aria-labelledby="backupModalTitle" aria-describedby="backupMessage">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="backupModalTitle">백업 안내</h3>
+      <button type="button" class="modal-close" data-close="backupModal" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-text" id="backupMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="backupModal">취소</button>
+        <button type="button" class="btn btn-gold" id="confirmBackupBtn">악보만 백업하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 복원 방식 선택 -->
 <div class="modal-backdrop hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
   <div class="modal">
@@ -880,6 +993,8 @@
       var ev=byId('emptyViewer'); if(ev) ev.classList.remove('hidden');
       var iw=byId('imageWrap'); if(iw) iw.classList.add('hidden');
       var pf=byId('pdfPagesWrap'); if(pf) pf.classList.add('hidden');
+      var vw=byId('videoWrap'); if(vw) vw.classList.add('hidden');
+      var sv=byId('scoreVideo'); if(sv && sv.pause) sv.pause();
       var vt=byId('viewerTitle'); if(vt) vt.textContent='악보를 선택해 주세요';
       document.body.classList.remove('viewing');
       listEl.classList.remove('hidden');
@@ -1039,6 +1154,13 @@ var searchInput=$('searchInput'), clearSearchBtn=$('clearSearchBtn'), resultCoun
     pdfOpenNotice=$('pdfOpenNotice'), pdfOpenNoticeText=$('pdfOpenNoticeText'),
     pdfOpenNoticeBtn=$('pdfOpenNoticeBtn'), pdfOpenNoticeClose=$('pdfOpenNoticeClose'),
     pdfLoading=$('pdfLoading'),
+    videoWrap=$('videoWrap'), scoreVideo=$('scoreVideo'),
+    videoBigPlayBtn=$('videoBigPlayBtn'), videoErrorNotice=$('videoErrorNotice'),
+    videoErrorText=$('videoErrorText'), videoErrorCloseBtn=$('videoErrorCloseBtn'),
+    videoPlayBtn=$('videoPlayBtn'), videoBackBtn=$('videoBackBtn'),
+    videoForwardBtn=$('videoForwardBtn'), videoSeek=$('videoSeek'),
+    videoTime=$('videoTime'), videoMuteBtn=$('videoMuteBtn'),
+    videoVolume=$('videoVolume'),
     toastEl=$('toast');
 
 var scores=[], selectedId=null, zoom=1, pendingPdfId=null;
@@ -1049,6 +1171,9 @@ var pdfPreviewToken=0;
 var listExpanded=true;
 var listToggleBtn=$('listToggleBtn');
 var renameTargetId=null, deleteTargetId=null, pendingImport=null, pendingFile=null;
+/* 동영상은 파일 자체(Blob)로 저장해 재생할 때만 주소를 만든다.
+   큰 동영상을 글자(dataUrl)로 바꾸면 목록을 불러올 때부터 무거워진다. */
+var currentVideoUrl=null, videoSeeking=false, lastVideoVolume=1;
 var MAX_FILE_BYTES = 60*1024*1024;
 
 /* ---------- 작은 도구들 ---------- */
@@ -1149,7 +1274,7 @@ function normalizeTitle(title){
   var t=normalizeText(title).replace(/\s+/g,' ').trim();
   /* 파일 이름이 그대로 제목이 된 경우 확장자를 떼어 검색·표시를 맞춘다
      (예: '용두산 엘레지.jpg' -> '용두산 엘레지') */
-  t=t.replace(/\.(jpe?g|png|gif|webp|bmp|svg|heic|heif|avif|tiff?|pdf)$/i,'').trim();
+  t=t.replace(/\.(jpe?g|png|gif|webp|bmp|svg|heic|heif|avif|tiff?|pdf|mp4|m4v|mov|webm|ogv|mkv|avi|3gp|3gpp|mpg|mpeg|wmv)$/i,'').trim();
   return t;
 }
 /* 한 글자를 자모로 풀어 놓은 문자열 — 받침 없는 중간 입력(요, 용ㄷ)도 찾는다 */
@@ -1270,7 +1395,12 @@ function loadLocalScores(){
 }
 function writeLocalScores(){
   try{
-    window.localStorage.setItem(LOCAL_KEY, JSON.stringify(Array.from(mirror.values())));
+    /* 임시 저장 공간에는 큰 동영상 파일을 넣을 수 없어 악보(이미지·PDF)만 쓴다.
+       동영상은 기본 저장소(IndexedDB)가 될 때만 영구 저장된다. */
+    var items=Array.from(mirror.values()).filter(function(item){
+      return item && item.kind!=='video' && typeof item.dataUrl==='string';
+    });
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify(items));
     return true;
   }catch(e){ return false; }
 }
@@ -1294,10 +1424,13 @@ function putNow(score){
   if(storageMode==='idb' && db){
     return idbOp('readwrite',function(s){ return s.put(score); })
       .then(function(){ return 'idb'; })
-      .catch(function(){ return downgradeStorage(); });
+      .catch(function(){
+        var mode=downgradeStorage();
+        return score.kind==='video'?'memory':mode;
+      });
   }
   if(storageMode==='local'){
-    if(writeLocalScores()) return Promise.resolve('local');
+    if(writeLocalScores()) return Promise.resolve(score.kind==='video'?'memory':'local');
     storageMode='memory'; setStorageWarning('memory');
     return Promise.resolve('memory');
   }
@@ -1311,10 +1444,15 @@ function putManyNow(items){
       items.forEach(function(item){ last=s.put(item); });
       return last;
     }).then(function(){ return 'idb'; })
-      .catch(function(){ return downgradeStorage(); });
+      .catch(function(){
+        var mode=downgradeStorage();
+        return items.some(function(item){ return item.kind==='video'; })?'memory':mode;
+      });
   }
   if(storageMode==='local'){
-    if(writeLocalScores()) return Promise.resolve('local');
+    if(writeLocalScores()){
+      return Promise.resolve(items.some(function(item){ return item.kind==='video'; })?'memory':'local');
+    }
     storageMode='memory'; setStorageWarning('memory');
     return Promise.resolve('memory');
   }
@@ -1511,6 +1649,9 @@ function scoreItem(score){
   if(score.kind==='pdf'){
     main.setAttribute('aria-label', score.title+' PDF 악보 전체화면으로 열기');
     main.title=score.title+' — 누르면 이 창에서 바로 전체화면으로 열려요';
+  }else if(score.kind==='video'){
+    main.setAttribute('aria-label', score.title+' 동영상 전체화면으로 재생하기');
+    main.title=score.title+' — 누르면 전체화면으로 동영상이 재생돼요';
   }else{
     main.setAttribute('aria-label', score.title+' 악보 전체화면으로 열기');
     main.title=score.title+' — 누르면 전체화면으로 열려요';
@@ -1530,6 +1671,11 @@ function scoreItem(score){
     pdfTag.textContent='PDF';
     pdfTag.setAttribute('aria-hidden','true');
     text.appendChild(pdfTag);
+  }else if(score.kind==='video'){
+    var videoTag=document.createElement('span'); videoTag.className='video-tag';
+    videoTag.textContent='▶ 동영상';
+    videoTag.setAttribute('aria-hidden','true');
+    text.appendChild(videoTag);
   }
   main.appendChild(text);
   /* 곡을 누르면 별도 버튼 없이 바로 연다: 이미지 악보도 PDF 악보도
@@ -1692,6 +1838,149 @@ if(window.visualViewport && visualViewport.addEventListener){
 if(window.ResizeObserver){
   try{ new ResizeObserver(scheduleFit).observe(stageEl); }catch(e){}
 }
+/* ---------- 동영상 재생 ---------- */
+function formatVideoTime(seconds){
+  if(!isFinite(seconds) || seconds<0) seconds=0;
+  seconds=Math.floor(seconds);
+  var h=Math.floor(seconds/3600), m=Math.floor((seconds%3600)/60), s=seconds%60;
+  var ss=String(s).padStart(2,'0');
+  return h?h+':'+String(m).padStart(2,'0')+':'+ss:m+':'+ss;
+}
+function updateVideoControls(){
+  var playing=!!(scoreVideo && !scoreVideo.paused && !scoreVideo.ended);
+  var ended=!!(scoreVideo && scoreVideo.ended);
+  videoPlayBtn.textContent=playing?'⏸ 일시정지':(ended?'▶ 다시 재생':'▶ 재생');
+  videoPlayBtn.setAttribute('aria-label', playing?'동영상 일시정지':'동영상 재생');
+  videoBigPlayBtn.textContent=ended?'▶ 다시 재생':'▶ 재생';
+  videoBigPlayBtn.classList.toggle('hidden',
+    playing || videoWrap.classList.contains('hidden') ||
+    !videoErrorNotice.classList.contains('hidden'));
+  var duration=scoreVideo && isFinite(scoreVideo.duration)?scoreVideo.duration:0;
+  var current=scoreVideo && isFinite(scoreVideo.currentTime)?scoreVideo.currentTime:0;
+  if(!videoSeeking) videoSeek.value=duration?String(Math.round(current/duration*1000)):'0';
+  videoTime.textContent=formatVideoTime(current)+' / '+formatVideoTime(duration);
+  var muted=!!(scoreVideo && (scoreVideo.muted || scoreVideo.volume===0));
+  videoMuteBtn.textContent=muted?'무음':'소리';
+  videoMuteBtn.setAttribute('aria-label', muted?'소리 켜기':'소리 끄기');
+  videoMuteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(document.activeElement!==videoVolume){
+    videoVolume.value=String(scoreVideo?scoreVideo.volume:1);
+  }
+}
+function stopVideoPlayback(){
+  try{ scoreVideo.pause(); }catch(e){}
+  videoErrorNotice.classList.add('hidden');
+  videoBigPlayBtn.classList.add('hidden');
+  videoWrap.classList.add('hidden');
+  scoreVideo.removeAttribute('src');
+  try{ scoreVideo.load(); }catch(e){}
+  if(currentVideoUrl){
+    try{ URL.revokeObjectURL(currentVideoUrl); }catch(e){}
+    currentVideoUrl=null;
+  }
+  videoSeeking=false;
+  videoSeek.value='0';
+  videoTime.textContent='0:00 / 0:00';
+  videoPlayBtn.textContent='▶ 재생';
+}
+function playSelectedVideo(){
+  var score=selectedScore();
+  if(!score || score.kind!=='video') return;
+  if(scoreVideo.ended){
+    try{ scoreVideo.currentTime=0; }catch(e){}
+  }
+  var result;
+  try{ result=scoreVideo.play(); }catch(e){ result=null; }
+  if(result && result.catch){
+    result.catch(function(){
+      /* 자동 재생이 막히면 큰 재생 버튼을 보여 직접 누르게 한다 */
+      updateVideoControls();
+    });
+  }
+  updateVideoControls();
+}
+function toggleVideoPlayback(){
+  var score=selectedScore();
+  if(!score || score.kind!=='video') return;
+  if(scoreVideo.paused || scoreVideo.ended) playSelectedVideo();
+  else{ scoreVideo.pause(); updateVideoControls(); }
+}
+function seekVideoBy(seconds){
+  if(!isFinite(scoreVideo.duration)) return;
+  var next=Math.max(0,Math.min(scoreVideo.duration,(scoreVideo.currentTime||0)+seconds));
+  try{ scoreVideo.currentTime=next; }catch(e){}
+  updateVideoControls();
+}
+videoPlayBtn.addEventListener('click',toggleVideoPlayback);
+videoBigPlayBtn.addEventListener('click',playSelectedVideo);
+scoreVideo.addEventListener('click',toggleVideoPlayback);
+videoBackBtn.addEventListener('click',function(){ seekVideoBy(-10); });
+videoForwardBtn.addEventListener('click',function(){ seekVideoBy(10); });
+videoSeek.addEventListener('input',function(){
+  videoSeeking=true;
+  if(isFinite(scoreVideo.duration) && scoreVideo.duration>0){
+    var next=Number(videoSeek.value)/1000*scoreVideo.duration;
+    try{ scoreVideo.currentTime=next; }catch(e){}
+    videoTime.textContent=formatVideoTime(next)+' / '+formatVideoTime(scoreVideo.duration);
+  }
+});
+videoSeek.addEventListener('change',function(){
+  videoSeeking=false;
+  updateVideoControls();
+});
+videoVolume.addEventListener('input',function(){
+  var volume=Math.max(0,Math.min(1,Number(videoVolume.value)||0));
+  scoreVideo.volume=volume;
+  scoreVideo.muted=volume===0;
+  if(volume>0) lastVideoVolume=volume;
+  updateVideoControls();
+});
+videoMuteBtn.addEventListener('click',function(){
+  if(scoreVideo.muted || scoreVideo.volume===0){
+    scoreVideo.muted=false;
+    scoreVideo.volume=lastVideoVolume||1;
+  }else{
+    lastVideoVolume=scoreVideo.volume||1;
+    scoreVideo.muted=true;
+  }
+  updateVideoControls();
+});
+['play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange']
+  .forEach(function(eventName){
+    scoreVideo.addEventListener(eventName,updateVideoControls);
+  });
+scoreVideo.addEventListener('error',function(){
+  var score=selectedScore();
+  if(!score || score.kind!=='video' || videoWrap.classList.contains('hidden')) return;
+  videoErrorText.textContent='‘'+score.title+'’ 동영상을 이 기기에서 재생할 수 없어요. '
+    +'MP4 형식 동영상이 가장 잘 재생돼요.';
+  videoErrorNotice.classList.remove('hidden');
+  updateVideoControls();
+});
+videoErrorCloseBtn.addEventListener('click',function(){
+  if(fsMode || nativeFsElement() || document.body.classList.contains('score-fullscreen')){
+    exitFs();
+  }else{
+    consumePdfFsHistory();
+    resetToInitialScreen();
+  }
+});
+document.addEventListener('keydown',function(e){
+  var score=selectedScore();
+  if(!score || score.kind!=='video' || videoWrap.classList.contains('hidden')) return;
+  var tag=(e.target&&e.target.tagName)||'';
+  if(tag==='INPUT' || tag==='SELECT' || tag==='TEXTAREA') return;
+  if(e.key===' ' || e.key==='k' || e.key==='K'){
+    e.preventDefault();
+    toggleVideoPlayback();
+  }else if(e.key==='ArrowLeft'){
+    e.preventDefault();
+    seekVideoBy(-10);
+  }else if(e.key==='ArrowRight'){
+    e.preventDefault();
+    seekVideoBy(10);
+  }
+});
 function clearViewer(){
   pdfPreviewToken++;
   pdfLoading.classList.add('hidden');
@@ -1707,6 +1996,7 @@ function clearViewer(){
   pdfPagesWrap.classList.add('hidden');
   pdfPagesWrap.innerHTML='';
   pdfPagesWrap.style.setProperty('--pdf-zoom','1');
+  stopVideoPlayback();
   scoreImage.removeAttribute('src');
   scoreImage.alt='선택한 악보';
   scoreImage.style.width='';
@@ -1776,6 +2066,7 @@ function selectScore(id, showOnMobile){
   zoom=1; applyZoom();
 
   if(score.kind==='pdf'){
+    stopVideoPlayback();
     imageWrap.classList.add('hidden');
     scoreImage.removeAttribute('src');
     zoomGroup.classList.remove('hidden');
@@ -1784,7 +2075,29 @@ function selectScore(id, showOnMobile){
     /* PDF는 iframe이 아니라 페이지를 그림으로 그려 보여준다
        (Android에서 iframe PDF는 빈 화면이 된다). */
     showPdfPreview(score);
+  }else if(score.kind==='video'){
+    pdfPreviewToken++;
+    pdfLoading.classList.add('hidden');
+    pdfPagesWrap.classList.add('hidden');
+    pdfPagesWrap.innerHTML='';
+    imageWrap.classList.add('hidden');
+    scoreImage.removeAttribute('src');
+    openPdfBtn.classList.add('hidden');
+    zoomGroup.classList.add('hidden');
+    stopVideoPlayback();
+    videoErrorNotice.classList.add('hidden');
+    if(score.blob){
+      currentVideoUrl=URL.createObjectURL(score.blob);
+      scoreVideo.src=currentVideoUrl;
+    }else{
+      scoreVideo.src=score.dataUrl||'';
+    }
+    scoreVideo.setAttribute('aria-label',score.title+' 동영상');
+    videoWrap.classList.remove('hidden');
+    try{ scoreVideo.load(); }catch(e){}
+    updateVideoControls();
   }else{
+    stopVideoPlayback();
     pdfPreviewToken++;
     pdfLoading.classList.add('hidden');
     pdfPagesWrap.classList.add('hidden');
@@ -1980,8 +2293,8 @@ fullscreenBtn.addEventListener('click',function(){
     exitFs();
   }else{
     var score=selectedScore();
-    enterNativeFs(!!(score && score.kind==='pdf'));
-    if(score && score.kind==='pdf') pushPdfFsHistory();
+    enterNativeFs(!!(score && (score.kind==='pdf' || score.kind==='video')));
+    if(score && (score.kind==='pdf' || score.kind==='video')) pushPdfFsHistory();
   }
 });
 /* 검색 후 아래쪽 뷰어에 보이는 악보 그림을 눌러도 제목을 누른 것과 같이
@@ -1992,7 +2305,7 @@ fullscreenBtn.addEventListener('click',function(){
    PDF 쪽 그림을 누르면 아래 pdfPagesWrap 클릭이 전체화면을 닫는다. */
 function toggleFullscreenFromImage(){
   var score=selectedScore();
-  if(!score || score.kind==='pdf') return;
+  if(!score || score.kind==='pdf' || score.kind==='video') return;
   if(fsMode || nativeFsElement() || document.body.classList.contains('score-fullscreen')){
     exitFs();
   }else{
@@ -2031,7 +2344,7 @@ scoreImage.addEventListener('dragstart',function(e){ e.preventDefault(); });
 
 function zoomByWheel(e){
   var score=selectedScore();
-  if(!score || score.kind==='pdf' || imageWrap.classList.contains('hidden')) return;
+  if(!score || score.kind==='pdf' || score.kind==='video' || imageWrap.classList.contains('hidden')) return;
   e.preventDefault();
   if(!e.deltaY) return;
   var next=Math.max(0.4, Math.min(3,
@@ -2112,9 +2425,11 @@ function openScoreFullscreen(id){
   for(var i=0;i<scores.length;i++) if(scores[i].id===id) target=scores[i];
   if(!target) return;
   var wasFs=!!(fsMode || nativeFsElement() || document.body.classList.contains('score-fullscreen'));
-  if(!wasFs) enterNativeFs(target.kind==='pdf');
+  if(!wasFs) enterNativeFs(target.kind==='pdf' || target.kind==='video');
   selectScore(id,true);
-  if(target.kind==='pdf') pushPdfFsHistory();
+  if(target.kind==='pdf' || target.kind==='video') pushPdfFsHistory();
+  /* 동영상은 누른 그 동작 안에서 바로 재생을 시작한다 */
+  if(target.kind==='video') playSelectedVideo();
   if(wasFs) scheduleFit();
 }
 /* ---------- PDF 페이지를 그림으로 그리기 ----------
@@ -2635,6 +2950,12 @@ var IMAGE_EXT_MIME={
   heic:'image/heic', heif:'image/heif', avif:'image/avif',
   tif:'image/tiff', tiff:'image/tiff'
 };
+var VIDEO_EXT_MIME={
+  mp4:'video/mp4', m4v:'video/x-m4v', mov:'video/quicktime',
+  webm:'video/webm', ogv:'video/ogg', mkv:'video/x-matroska',
+  avi:'video/x-msvideo', '3gp':'video/3gpp', '3gpp':'video/3gpp',
+  mpg:'video/mpeg', mpeg:'video/mpeg', wmv:'video/x-ms-wmv'
+};
 function extOf(name){
   var m=/\.([a-z0-9]+)$/i.exec(String(name||''));
   return m?m[1].toLowerCase():'';
@@ -2642,7 +2963,7 @@ function extOf(name){
 function mimeFromName(name){
   var ext=extOf(name);
   if(ext==='pdf') return 'application/pdf';
-  return IMAGE_EXT_MIME[ext]||'';
+  return IMAGE_EXT_MIME[ext]||VIDEO_EXT_MIME[ext]||'';
 }
 function sniffMime(dataUrl){
   try{
@@ -2661,7 +2982,15 @@ function sniffMime(dataUrl){
       if(brand==='heic'||brand==='heix'||brand==='hevc') return 'image/heic';
       if(brand==='mif1'||brand==='msf1') return 'image/heif';
       if(brand==='avif'||brand==='avis') return 'image/avif';
+      if(brand==='M4V '||brand==='M4VH'||brand==='M4VP') return 'video/x-m4v';
+      if(brand==='qt  ') return 'video/quicktime';
+      if(brand.indexOf('3gp')===0||brand.indexOf('3g2')===0) return 'video/3gpp';
+      if(['isom','iso2','iso3','iso4','iso5','iso6','mp41','mp42','avc1','dash','mp71']
+          .indexOf(brand)!==-1) return 'video/mp4';
     }
+    if(bin.slice(0,4)==='RIFF' && bin.slice(8,12)==='AVI ') return 'video/x-msvideo';
+    if(b[0]===0x1A && b[1]===0x45 && b[2]===0xDF && b[3]===0xA3) return 'video/webm';
+    if(bin.slice(0,4)==='OggS') return 'video/ogg';
     if(bin.indexOf('<svg')!==-1 || bin.indexOf('<?xml')===0) return 'image/svg+xml';
   }catch(e){}
   return '';
@@ -2669,6 +2998,7 @@ function sniffMime(dataUrl){
 function kindFromMime(mime){
   if(mime==='application/pdf') return 'pdf';
   if(mime && mime.indexOf('image/')===0) return 'image';
+  if(mime && mime.indexOf('video/')===0) return 'video';
   return '';
 }
 /* 큰 사진은 가로 2400px 이하로 줄여 저장한다. 악보 읽기에 충분하고,
@@ -2711,7 +3041,7 @@ function validateScoreFile(file){
   var typeMime=(file.type && file.type!=='application/octet-stream')?file.type:'';
   var knownMime=kindFromMime(typeMime)?typeMime:mimeFromName(file.name);
   if(!knownMime && typeMime){
-    return {error:'이미지·PDF 파일만 가능해요: '+file.name};
+    return {error:'이미지·PDF·동영상 파일만 가능해요: '+file.name};
   }
   return {knownMime:knownMime};
 }
@@ -2756,42 +3086,77 @@ function readScoreFile(file){
     var check=validateScoreFile(file);
     if(check.error){ reject(new Error(check.error)); return; }
     var knownMime=check.knownMime;
-    var reader=new FileReader();
-    reader.onload=function(){
-      var rawUrl=String(reader.result);
-      var mime=sniffMime(rawUrl)||knownMime;
-      var kind=kindFromMime(mime);
-      if(!kind){
-        reject(new Error('이미지·PDF 파일만 가능해요: '+file.name));
+    function finishVideo(mime){
+      /* 동영상은 글자(dataUrl)로 바꾸지 않고 파일 자체를 저장한다.
+         재생할 때만 주소를 만들어 쓰므로 목록을 불러올 때 무겁지 않다. */
+      resolve({
+        kind:'video', mime:mime||knownMime||'video/mp4', size:file.size,
+        name:file.name, dataUrl:'', blob:file,
+        sourceFormat:fileFormatOf(file.name,mime||knownMime)
+      });
+    }
+    function readWholeFile(){
+      var reader=new FileReader();
+      reader.onload=function(){
+        var rawUrl=String(reader.result);
+        var mime=sniffMime(rawUrl)||knownMime;
+        var kind=kindFromMime(mime);
+        if(!kind){
+          reject(new Error('이미지·PDF·동영상 파일만 가능해요: '+file.name));
+          return;
+        }
+        if(kind==='video'){ finishVideo(mime); return; }
+        /* 종류가 비어 있던 파일은 올바른 종류를 붙여 저장한다 (안 그러면 안 열릴 수 있다) */
+        var b64=rawUrl.split(',').slice(1).join(',');
+        var dataUrl='data:'+mime+';base64,'+b64;
+        var finish=function(finalUrl, finalMime, finalSize){
+          resolve({
+            kind:kind, mime:finalMime, size:finalSize,
+            name:file.name, dataUrl:finalUrl,
+            /* 큰 이미지는 저장용으로 jpg로 바뀔 수 있어, 중복 판정에 쓸
+               원래 파일 형식은 압축 전 형식으로 따로 남긴다 */
+            sourceFormat:fileFormatOf(file.name,mime)
+          });
+        };
+        if(kind==='image'){
+          maybeCompressImage(dataUrl,mime,file.size,finish);
+        }else{
+          finish(dataUrl,mime,file.size);
+        }
+      };
+      reader.onerror=function(){
+        reject(new Error('파일을 읽지 못했어요. 파일이 옮겨졌거나 권한이 없을 수 있어요. 다른 파일로 다시 시도해 주세요. (선택한 파일: '+file.name+')'));
+      };
+      reader.onabort=function(){
+        reject(new Error('파일 읽기가 중단됐어요. 다시 골라 주세요. (선택한 파일: '+file.name+')'));
+      };
+      try{ reader.readAsDataURL(file); }
+      catch(e){
+        reject(new Error('파일을 읽지 못했어요. 다른 파일로 다시 시도해 주세요. (선택한 파일: '+file.name+')'));
+      }
+    }
+    /* 앞부분만 먼저 봐서 동영상이면 전체를 읽지 않는다.
+       확장자·종류가 비어 있어도 실제 동영상 내용이면 동영상으로 받는다. */
+    var headReader=new FileReader();
+    headReader.onload=function(){
+      var sniffed=sniffMime(String(headReader.result));
+      var sniffedKind=kindFromMime(sniffed);
+      if(sniffedKind==='video'){ finishVideo(sniffed); return; }
+      if(kindFromMime(knownMime)==='video' && !sniffedKind){
+        finishVideo(knownMime);
         return;
       }
-      /* 종류가 비어 있던 파일은 올바른 종류를 붙여 저장한다 (안 그러면 안 열릴 수 있다) */
-      var b64=rawUrl.split(',').slice(1).join(',');
-      var dataUrl='data:'+mime+';base64,'+b64;
-      var finish=function(finalUrl, finalMime, finalSize){
-        resolve({
-          kind:kind, mime:finalMime, size:finalSize,
-          name:file.name, dataUrl:finalUrl,
-          /* 큰 이미지는 저장용으로 jpg로 바뀔 수 있어, 중복 판정에 쓸
-             원래 파일 형식은 압축 전 형식으로 따로 남긴다 */
-          sourceFormat:fileFormatOf(file.name,mime)
-        });
-      };
-      if(kind==='image'){
-        maybeCompressImage(dataUrl,mime,file.size,finish);
-      }else{
-        finish(dataUrl,mime,file.size);
-      }
+      readWholeFile();
     };
-    reader.onerror=function(){
-      reject(new Error('파일을 읽지 못했어요. 파일이 옮겨졌거나 권한이 없을 수 있어요. 다른 파일로 다시 시도해 주세요. (선택한 파일: '+file.name+')'));
+    headReader.onerror=function(){
+      if(kindFromMime(knownMime)==='video') finishVideo(knownMime);
+      else readWholeFile();
     };
-    reader.onabort=function(){
-      reject(new Error('파일 읽기가 중단됐어요. 다시 골라 주세요. (선택한 파일: '+file.name+')'));
-    };
-    try{ reader.readAsDataURL(file); }
+    headReader.onabort=headReader.onerror;
+    try{ headReader.readAsDataURL(file.slice(0,65536)); }
     catch(e){
-      reject(new Error('파일을 읽지 못했어요. 다른 파일로 다시 시도해 주세요. (선택한 파일: '+file.name+')'));
+      if(kindFromMime(knownMime)==='video') finishVideo(knownMime);
+      else readWholeFile();
     }
   });
 }
@@ -2864,7 +3229,7 @@ function handleMultipleScoreFiles(files){
           id:newId(), title:titleFromFileName(file.name)||'제목 없는 악보',
           kind:pending.kind, mime:pending.mime, size:pending.size,
           fileName:file.name, fileFormat:pending.sourceFormat,
-          dataUrl:pending.dataUrl,
+          dataUrl:pending.dataUrl, blob:pending.blob||null,
           bpm:currentBpm, beats:beatsPerMeasure, createdAt:now, updatedAt:now
         };
         return storage.put(score).then(function(mode){
@@ -2915,7 +3280,9 @@ function handleMultipleScoreFiles(files){
       }
       return;
     }
-    if(worstMode==='memory'){
+    if(worstMode==='memory' && added.some(function(s){ return s.kind==='video'; })){
+      toast('⚠ 동영상은 이 환경에서 영구 저장되지 않아요. 창을 닫으면 사라져요. 동영상은 백업에서 빠집니다.'+failedText,8000);
+    }else if(worstMode==='memory'){
       toast('⚠ 영구 저장 안 됨 · 백업 필요'+failedText,7000);
     }else if(worstMode==='local'){
       toast('⚠ 임시 저장 · 백업 권장'+failedText,5500);
@@ -2938,7 +3305,7 @@ $('addForm').addEventListener('submit',function(e){
     return;
   }
   if(!pendingFile){
-    showAddError('먼저 악보 파일(이미지·PDF)을 골라 주세요');
+    showAddError('먼저 악보 파일(이미지·PDF·동영상)을 골라 주세요');
     return;
   }
   if(!title){
@@ -2958,7 +3325,7 @@ $('addForm').addEventListener('submit',function(e){
   var score={
     id:newId(), title:title, kind:pendingFile.kind, mime:pendingFile.mime,
     fileName:pendingFile.name, fileFormat:pendingFile.sourceFormat,
-    size:pendingFile.size, dataUrl:pendingFile.dataUrl,
+    size:pendingFile.size, dataUrl:pendingFile.dataUrl, blob:pendingFile.blob||null,
     bpm:currentBpm, beats:beatsPerMeasure, createdAt:now, updatedAt:now
   };
   function finishAdd(mode){
@@ -2974,7 +3341,9 @@ $('addForm').addEventListener('submit',function(e){
     clearViewer();
     /* 저장만으로는 악보를 열지 않는다 — 목록에서 클릭했을 때만 보여준다 */
     renderList();
-    if(mode==='memory'){
+    if(mode==='memory' && score.kind==='video'){
+      toast('⚠ 동영상은 이 환경에서 영구 저장되지 않아요. 창을 닫으면 사라져요. 동영상은 백업에서 빠집니다.',8000);
+    }else if(mode==='memory'){
       toast('⚠ 영구 저장 안 됨 · 백업 필요',7000);
     }else if(mode==='local'){
       toast('⚠ 임시 저장 · 백업 권장',5500);
@@ -3023,12 +3392,18 @@ $('renameForm').addEventListener('submit',function(e){
       listExpanded=true;
     }
     renderList();
-    if(mode==='memory'){
+    if(mode==='memory' && score.kind==='video'){
+      toast('이름을 ‘'+title+'’(으)로 바꿨어요. 다만 동영상은 이 환경에서 영구 저장되지 않고, 백업에서도 빠집니다.',7000);
+    }else if(mode==='memory'){
       toast('이름을 ‘'+title+'’(으)로 바꿨어요. 다만 이 환경에서는 저장이 안 돼요. ‘백업’으로 파일도 받아 두세요.',6000);
     }else{
       toast('이름을 ‘'+title+'’(으)로 바꿨어요.');
     }
-  }).catch(function(){ toast('이름을 바꿨어요. 다만 저장하지 못했으니 ‘백업’으로 파일도 받아 두세요.',6000); });
+  }).catch(function(){
+    toast(score.kind==='video'
+      ? '이름을 바꿨어요. 다만 동영상은 저장하지 못했고, 백업에서도 빠집니다.'
+      : '이름을 바꿨어요. 다만 저장하지 못했으니 ‘백업’으로 파일도 받아 두세요.',6000);
+  });
 });
 
 function openDeleteModal(id){
@@ -3051,29 +3426,66 @@ $('confirmDeleteBtn').addEventListener('click',function(){
     closeModal('deleteModal');
     if(selectedId===id) clearViewer();
     renderList();
-    toast(score?('‘'+score.title+'’ 악보를 삭제했어요.'):'악보를 삭제했어요.');
+    toast(score
+      ? ('‘'+score.title+'’ '+(score.kind==='video'?'동영상을':'악보를')+' 삭제했어요.')
+      : '삭제했어요.');
   }).catch(function(){ toast('삭제하지 못했어요. 다시 시도해 주세요.'); });
 });
 
 /* 검색 / 정렬 연결은 위쪽 '검색 연결'에서 이미 했다 (다른 기능 오류와 분리) */
 
-/* ---------- 백업 / 복원 ---------- */
-$('backupBtn').addEventListener('click',function(){
-  if(scores.length===0){
-    toast('아직 백업할 악보가 없어요. 먼저 악보를 등록해 주세요.');
+/* ---------- 백업 / 복원 ----------
+   백업 파일에는 악보(이미지·PDF)만 넣는다. 동영상은 용량이 커서
+   백업에서 빼고, 백업하기 전에 그 사실을 메시지창으로 분명히 알린다. */
+function backupableScores(){
+  return scores.filter(function(score){ return score.kind!=='video'; });
+}
+function storedVideoCount(){
+  return scores.filter(function(score){ return score.kind==='video'; }).length;
+}
+function performBackup(){
+  var items=backupableScores();
+  var videoCount=storedVideoCount();
+  if(items.length===0){
+    toast(videoCount
+      ? '백업할 악보가 없어요. 동영상은 백업에서 빠집니다.'
+      : '아직 백업할 악보가 없어요. 먼저 악보를 등록해 주세요.',6000);
     return;
   }
   var payload={
     app:'nae-agbo-bogwanham', version:1,
     exportedAt:new Date().toISOString(),
-    scores:scores
+    scores:items
   };
   var d=new Date();
   var stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   downloadBlob(
     new Blob([JSON.stringify(payload)],{type:'application/json'}),
     '악보-백업-'+stamp+'.json');
-  toast('악보 '+scores.length+'개를 백업 파일로 내려받았어요.');
+  toast(videoCount
+    ? '악보 '+items.length+'개만 백업했어요. 동영상 '+videoCount+'개는 백업에서 빠집니다.'
+    : '악보 '+items.length+'개를 백업 파일로 내려받았어요. 동영상은 백업에서 빠집니다.',7000);
+}
+$('backupBtn').addEventListener('click',function(){
+  var items=backupableScores();
+  var videoCount=storedVideoCount();
+  if(videoCount===0){
+    performBackup();
+    return;
+  }
+  $('backupMessage').textContent=items.length
+    ? '동영상은 백업에서 빠집니다. 지금 저장된 동영상 '+videoCount+'개는 백업 파일에 들어가지 않고, '
+      +'악보(이미지·PDF) '+items.length+'개만 백업돼요. 동영상 원본 파일은 따로 보관해 주세요.'
+    : '동영상은 백업에서 빠집니다. 지금은 동영상 '+videoCount+'개만 저장되어 있어 백업할 악보가 없어요. '
+      +'동영상 원본 파일은 따로 보관해 주세요.';
+  $('confirmBackupBtn').classList.toggle('hidden', items.length===0);
+  openModal('backupModal');
+  var confirmBtn=items.length?$('confirmBackupBtn'):null;
+  if(confirmBtn) setTimeout(function(){ confirmBtn.focus(); },40);
+});
+$('confirmBackupBtn').addEventListener('click',function(){
+  closeModal('backupModal');
+  performBackup();
 });
 
 /* 합치기 중복 판정: 파일명(확장자를 뗀 제목)과 파일 형식이 둘 다 같을 때만
@@ -3092,32 +3504,40 @@ function canonicalFormat(value){
       'image/png':'png', 'image/gif':'gif', 'image/webp':'webp',
       'image/bmp':'bmp', 'image/x-ms-bmp':'bmp',
       'image/svg+xml':'svg', 'image/heic':'heic', 'image/heif':'heif',
-      'image/avif':'avif', 'image/tiff':'tiff'
+      'image/avif':'avif', 'image/tiff':'tiff',
+      'video/mp4':'mp4', 'video/x-m4v':'m4v', 'video/quicktime':'mov',
+      'video/webm':'webm', 'video/ogg':'ogv', 'video/x-matroska':'mkv',
+      'video/x-msvideo':'avi', 'video/3gpp':'3gp', 'video/mpeg':'mpeg',
+      'video/x-ms-wmv':'wmv'
     };
     if(mimeMap[value]) return mimeMap[value];
     if(value==='image/*') return 'image';
+    if(value==='video/*') return 'video';
     if(value.indexOf('image/')===0) return value.slice(6).replace(/\+xml$/,'');
+    if(value.indexOf('video/')===0) return value.slice(6).replace(/^x-/,'');
     return '';
   }
   value=value.replace(/^\./,'');
   if(value==='jpeg' || value==='jpe') return 'jpg';
   if(value==='tif') return 'tiff';
+  if(value==='mpg') return 'mpeg';
+  if(value==='3gpp') return '3gp';
   return value;
 }
 function scoreFormatKey(score){
   var format=canonicalFormat(sniffMime(score.dataUrl||''));
-  if(!format || format==='image'){
+  if(!format || format==='image' || format==='video'){
     format=canonicalFormat(score.mime)||format;
   }
-  if(!format || format==='image'){
+  if(!format || format==='image' || format==='video'){
     var header=/^data:([^;,]+)/i.exec(String(score.dataUrl||''));
     format=canonicalFormat(header?header[1]:'')||format;
   }
-  if(!format || format==='image'){
+  if(!format || format==='image' || format==='video'){
     var fromTitle=canonicalFormat(extOf(score.title));
     if(fromTitle) format=fromTitle;
   }
-  if(!format) format=(score.kind==='pdf'?'pdf':'image');
+  if(!format) format=(score.kind==='pdf'?'pdf':(score.kind==='video'?'video':'image'));
   return format;
 }
 function scoreNameFormatKey(score){
@@ -3160,21 +3580,22 @@ importFileInput.addEventListener('change',function(){
       var itemMime=typeof item.mime==='string'?item.mime:'';
       var specificMime=function(m){
         var f=canonicalFormat(m);
-        return (f && f!=='image')?m:'';
+        return (f && f!=='image' && f!=='video')?m:'';
       };
       var mime=sniffMime(item.dataUrl) || specificMime(itemMime) ||
         specificMime(headerMime) || mimeFromName(item.title) || itemMime ||
-        (item.kind==='pdf'?'application/pdf':'image/*');
+        (item.kind==='pdf'?'application/pdf':(item.kind==='video'?'video/*':'image/*'));
       var isPdf=item.kind==='pdf' || mime==='application/pdf';
+      var isVideo=!isPdf && (item.kind==='video' || mime.indexOf('video/')===0);
       cleaned.push({
         id:newId(),
         title:normalizeTitle(item.title)||'제목 없는 악보',
-        kind:isPdf?'pdf':'image',
+        kind:isPdf?'pdf':(isVideo?'video':'image'),
         mime:mime,
         fileName:typeof item.fileName==='string'?item.fileName:'',
         fileFormat:typeof item.fileFormat==='string'?item.fileFormat:'',
         size:typeof item.size==='number'?item.size:0,
-        dataUrl:item.dataUrl,
+        dataUrl:item.dataUrl, blob:null,
         bpm:clampBpm(item.bpm||100),
         beats:[2,3,4,6].indexOf(item.beats)!==-1?item.beats:4,
         createdAt:typeof item.createdAt==='number'?item.createdAt:Date.now(),
@@ -3186,12 +3607,19 @@ importFileInput.addEventListener('change',function(){
       return;
     }
     pendingImport=cleaned;
+    var importVideoCount=cleaned.filter(function(item){ return item.kind==='video'; }).length;
+    var importScoreCount=cleaned.length-importVideoCount;
+    var currentVideoCount=storedVideoCount();
+    var currentScoreCount=scores.length-currentVideoCount;
     $('importSummary').innerHTML='';
     var strong=document.createElement('b');
-    strong.textContent='악보 '+cleaned.length+'개';
+    strong.textContent='악보 '+importScoreCount+'개'+(importVideoCount?' · 동영상 '+importVideoCount+'개':'');
     $('importSummary').appendChild(strong);
     $('importSummary').appendChild(document.createTextNode(
-      '가 들어 있는 백업 파일이에요. 지금 보관함에 악보가 '+scores.length+'개 있어요. 어떻게 복원할까요? 합치기를 고르면 파일명과 형식이 모두 같은 악보는 제외돼요.'));
+      '가 들어 있는 백업 파일이에요. 지금 보관함에는 악보 '+currentScoreCount+'개'
+      +(currentVideoCount?'와 동영상 '+currentVideoCount+'개':'')
+      +'가 있어요. 어떻게 복원할까요? 합치기를 고르면 파일명과 형식이 모두 같은 파일은 제외돼요.'
+      +(currentVideoCount?' 모두 교체를 골라도 백업에 없는 지금 동영상은 지우지 않고 그대로 둬요.':'')));
     openModal('importModal');
   };
   reader.onerror=function(){ toast('백업 파일을 읽지 못했어요. 다시 시도해 주세요.'); };
@@ -3202,8 +3630,13 @@ function finishImport(replace){
   var items=pendingImport;
   pendingImport=null;
   var excluded=0;
+  /* 백업에는 동영상이 없으므로, 모두 교체를 골라도 지금 동영상은 지우지 않는다.
+     백업 파일 안에 동영상이 들어 있는 경우에만 파일명·형식이 같은 동영상과 겹치지 않게 합친다. */
+  var preservedVideos=replace
+    ? scores.filter(function(score){ return score.kind==='video'; })
+    : [];
   if(!replace){
-    /* 합치기: 이미 저장된 악보와 파일명·형식이 둘 다 같은 파일은 제외한다.
+    /* 합치기: 이미 저장된 파일과 파일명·형식이 둘 다 같은 파일은 제외한다.
        백업 안에 같은 파일이 두 번 들어 있어도 한 번만 합친다. */
     var seen={};
     scores.forEach(function(s){ seen[scoreNameFormatKey(s)]=true; });
@@ -3213,17 +3646,30 @@ function finishImport(replace){
       seen[key]=true;
       return true;
     });
+  }else if(preservedVideos.length){
+    var preservedSeen={};
+    preservedVideos.forEach(function(s){ preservedSeen[scoreNameFormatKey(s)]=true; });
+    items=items.filter(function(item){
+      if(item.kind!=='video') return true;
+      var key=scoreNameFormatKey(item);
+      if(preservedSeen[key]){ excluded++; return false; }
+      preservedSeen[key]=true;
+      return true;
+    });
   }
+  var finalScores=replace?preservedVideos.concat(items):scores.concat(items);
   var resultText=replace
-    ? '악보 '+items.length+'개를 복원했어요.'
+    ? '악보 '+items.filter(function(item){ return item.kind!=='video'; }).length+'개를 복원했어요.'
+      +(preservedVideos.length?' 지금 동영상 '+preservedVideos.length+'개는 그대로 뒀어요.':'')
+      +(excluded?' 파일명과 형식이 같은 동영상 '+excluded+'개는 제외했어요.':'')
     : (items.length
-        ? '악보 '+items.length+'개를 합쳤어요.'+(excluded?' 파일명과 형식이 같은 '+excluded+'개는 제외했어요.':'')
-        : '합칠 새 악보가 없어요. 파일명과 형식이 같은 '+excluded+'개를 제외했어요.');
+        ? items.length+'개를 합쳤어요.'+(excluded?' 파일명과 형식이 같은 '+excluded+'개는 제외했어요.':'')
+        : '합칠 새 파일이 없어요. 파일명과 형식이 같은 '+excluded+'개를 제외했어요.');
   var chain=replace?storage.clear():Promise.resolve();
   chain.then(function(){
-    return storage.putMany(items);
+    return storage.putMany(replace?finalScores:items);
   }).then(function(mode){
-    scores=replace?items.slice():scores.concat(items);
+    scores=finalScores;
     closeModal('importModal');
     /* 보던 악보가 있어도 닫고 전체 파일명 목록을 보여준다 */
     clearViewer();
@@ -3233,21 +3679,22 @@ function finishImport(replace){
     /* 복원만으로는 악보를 열지 않는다 — 목록에서 클릭했을 때만 보여준다 */
     renderList();
     if(mode==='memory' && items.length){
-      toast(resultText+' 다만 이 환경에서는 저장이 안 돼요. 창을 닫기 전에 ‘백업’을 눌러 파일로 저장해 두세요.',7000);
+      toast(resultText+' 다만 이 환경에서는 저장이 안 돼요. 악보는 창을 닫기 전에 ‘백업’으로 저장해 두세요. 동영상은 백업에서 빠집니다.',8000);
     }else{
-      toast(resultText, excluded?5000:undefined);
+      toast(resultText, excluded||preservedVideos.length?6000:undefined);
     }
   }).catch(function(){
-    scores=replace?items.slice():scores.concat(items);
+    scores=finalScores;
     closeModal('importModal');
     clearViewer();
     searchInput.value='';
     listExpanded=true;
     document.body.classList.remove('viewing');
     renderList();
-    toast(resultText+' 다만 저장하지 못했어요. 창을 닫기 전에 ‘백업’을 눌러 파일로 저장해 두세요.',7000);
+    toast(resultText+' 다만 저장하지 못했어요. 악보는 창을 닫기 전에 ‘백업’으로 저장해 두세요. 동영상은 백업에서 빠집니다.',8000);
   });
 }
+
 $('importMergeBtn').addEventListener('click',function(){ finishImport(false); });
 $('importReplaceBtn').addEventListener('click',function(){ finishImport(true); });
 
@@ -3406,7 +3853,9 @@ try{
   storageReady=initStorage()
     .then(function(){ return storage.all(); })
     .then(function(all){
-      var loaded=(all||[]).filter(function(s){ return s && s.id && s.title && s.dataUrl; });
+      var loaded=(all||[]).filter(function(s){
+        return s && s.id && s.title && (s.dataUrl || s.blob);
+      });
       /* 불러오는 동안 이미 추가된 곡이 있으면 잃지 않게 합친다 */
       var loadedIds={};
       loaded.forEach(function(s){ loadedIds[s.id]=true; });
@@ -3415,7 +3864,9 @@ try{
       scores.forEach(function(s){
         s.bpm=clampBpm(s.bpm||100);
         if([2,3,4,6].indexOf(s.beats)===-1) s.beats=4;
-        if(s.kind!=='pdf') s.kind='image';
+        if(s.kind!=='pdf' && s.kind!=='video'){
+          s.kind=(s.mime && s.mime.indexOf('video/')===0)?'video':'image';
+        }
         /* 예전에 풀린 자모 형태로 저장된 제목을 고쳐서 검색되게 하고, 고친 값을 다시 저장한다 */
         var fixedTitle=normalizeTitle(s.title);
         if(fixedTitle && fixedTitle!==s.title){
