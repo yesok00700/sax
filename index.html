@@ -693,7 +693,7 @@
     #centerPanel{flex:0 0 auto}
     /* 맨 아래 메트로놈이 휴대폰 하단 바에 가려지지 않게,
        스크롤 끝에서도 그만큼 더 올려 볼 수 있는 여백을 둔다 */
-    #centerPanel{padding-bottom:max(var(--bottom-pad),64px)}
+    #centerPanel{padding-bottom:0} /* 홈 표시줄 여백은 .metronome 안에 이미 있다 */
     .center-body{flex-direction:column}
     #emptyViewer{padding:10px}
     /* 맨 아래 메트로놈이 휴대폰 하단 바에 가려지지 않게 그만큼 덜 차지한다 */
