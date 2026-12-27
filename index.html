@@ -983,32 +983,6 @@
   </div>
 </div>
 
-<div class="modal-backdrop hidden" id="backupWhere" role="dialog" aria-modal="true" aria-label="어디에 백업할까요?">
-  <div class="modal">
-    <div class="modal-head"><h3>어디에 백업할까요?</h3>
-      <button type="button" class="modal-close" data-close="backupWhere" aria-label="닫기">×</button></div>
-    <div class="modal-body">
-      <p class="modal-text">드라이브는 공유 창에서 Drive를 고르면 저장됩니다.</p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-stack" id="backupDevice">현재 기기<small>파일로 내려받기</small></button>
-        <button type="button" class="btn btn-stack btn-gold" id="backupDrive">구글 드라이브<small>Drive로 보내기</small></button>
-      </div>
-    </div>
-  </div>
-</div>
-<div class="modal-backdrop hidden" id="restoreWhere" role="dialog" aria-modal="true" aria-label="어디에서 복원할까요?">
-  <div class="modal">
-    <div class="modal-head"><h3>어디에서 복원할까요?</h3>
-      <button type="button" class="modal-close" data-close="restoreWhere" aria-label="닫기">×</button></div>
-    <div class="modal-body">
-      <p class="modal-text">드라이브는 파일 선택 창에서 Drive를 열고 백업 파일을 고르세요.</p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-stack" id="restoreDevice">현재 기기<small>기기의 백업 파일</small></button>
-        <button type="button" class="btn btn-stack btn-gold" id="restoreDrive">구글 드라이브<small>Drive의 백업 파일</small></button>
-      </div>
-    </div>
-  </div>
-</div>
 <!-- 복원 방식 선택 -->
 <div class="modal-backdrop hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
   <div class="modal">
@@ -3599,30 +3573,14 @@ function performBackup(){
   };
   var d=new Date();
   var stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-  var json=JSON.stringify(payload);
-  if(backupToDrive){
-    /* 공유 창은 .json 파일을 거절하는 브라우저가 있어 .txt로 보낸다 (복원에는 그대로 사용) */
-    var file=null;
-    try{ file=new File([json],'악보-백업-'+stamp+'.txt',{type:'text/plain'}); }catch(e){}
-    var fallback=function(){
-      downloadBlob(new Blob([json],{type:'application/json'}),'악보-백업-'+stamp+'.json');
-      toast('공유 창을 열 수 없어 기기에 내려받았어요. Drive 앱에서 이 파일을 올려 주세요.',9000);
-    };
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
-      navigator.share({files:[file]}).catch(function(e){
-        if(e && e.name==='AbortError') toast('드라이브 백업을 취소했어요.');
-        else fallback();
-      });
-    }else fallback();
-    return;
-  }
-  downloadBlob(new Blob([json],{type:'application/json'}),'악보-백업-'+stamp+'.json');
+  downloadBlob(
+    new Blob([JSON.stringify(payload)],{type:'application/json'}),
+    '악보-백업-'+stamp+'.json');
   toast(videoCount
     ? '악보 '+items.length+'개만 백업했어요. 동영상 '+videoCount+'개는 백업에서 빠집니다.'
     : '악보 '+items.length+'개를 백업 파일로 내려받았어요. 동영상은 백업에서 빠집니다.',7000);
 }
-var backupToDrive=false;
-function startBackup(){
+$('backupBtn').addEventListener('click',function(){
   var items=backupableScores();
   var videoCount=storedVideoCount();
   if(videoCount===0){
@@ -3638,7 +3596,7 @@ function startBackup(){
   openModal('backupModal');
   var confirmBtn=items.length?$('confirmBackupBtn'):null;
   if(confirmBtn) setTimeout(function(){ confirmBtn.focus(); },40);
-}
+});
 $('confirmBackupBtn').addEventListener('click',function(){
   closeModal('backupModal');
   performBackup();
@@ -3707,16 +3665,7 @@ function scoreNameFormatKey(score){
 }
 
 var importFileInput=$('importFileInput');
-$('backupBtn').addEventListener('click',function(){ openModal('backupWhere'); });
-$('restoreBtn').addEventListener('click',function(){ openModal('restoreWhere'); });
-['Device','Drive'].forEach(function(where){
-  $('backup'+where).addEventListener('click',function(){
-    backupToDrive=(where==='Drive'); closeModal('backupWhere'); startBackup();
-  });
-  $('restore'+where).addEventListener('click',function(){
-    closeModal('restoreWhere'); importFileInput.click();
-  });
-});
+$('restoreBtn').addEventListener('click',function(){ importFileInput.click(); });
 importFileInput.addEventListener('change',function(){
   var file=importFileInput.files && importFileInput.files[0];
   importFileInput.value='';
