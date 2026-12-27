@@ -67,7 +67,7 @@
   .add-panel h2{margin:0 0 12px; font-size:18px; letter-spacing:-.01em}
   .add-panel form{
     display:grid; gap:12px 14px; align-items:end;
-    grid-template-columns:minmax(260px,1.15fr) minmax(220px,.95fr) 190px;
+    grid-template-columns:minmax(290px,1.15fr) minmax(220px,.95fr) 190px;
     grid-template-areas:"file title save";
   }
   .add-panel .field-file{grid-area:file; min-width:0}
@@ -764,7 +764,7 @@
   <h2>악보 추가</h2>
   <form id="addForm">
     <div class="field field-file">
-      <label for="scoreFileInput">1. 악보 파일 선택 (이미지 / PDF / 동영상)</label>
+      <label for="scoreFileInput" style="white-space:nowrap;font-size:clamp(12px,3.6vw,14px)">1. 악보 파일 선택 (이미지 / PDF / 동영상)</label>
       <!-- accept를 걸지 않는다: 걸면 일부 Android 파일 선택기에서
            사진/PDF가 안 보이거나 회색으로 막힌다. 형식 검사는 고른 뒤에 한다.
            이 입력 요소는 계속 재사용한다: 새로 만들면 브라우저가 기억하는
@@ -2281,7 +2281,7 @@ function exitFs(skipReset){
   if(!skipReset) resetToInitialScreen();
 }
 function enterNativeFs(immediate){
-  var request=viewerPanelEl.requestFullscreen||viewerPanelEl.webkitRequestFullscreen;
+  var request=null; /* 모니터 전체화면은 쓰지 않고 실행 중인 창 안에서만 꽉 채운다 */
   if(immediate && fsMode!=='native'){
     /* PDF를 누른 그 클릭 안에서 화면부터 가득 채운다. 브라우저 전체화면이
        허용되면 그 위로 이어지고, 막히면 이 화면 가득 모드가 그대로 남는다.
