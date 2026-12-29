@@ -849,6 +849,7 @@
         </div>
         <div class="video-controls" aria-label="동영상 재생 조절">
           <button type="button" class="btn btn-gold" id="videoPlayBtn" aria-label="동영상 재생">▶ 재생</button>
+          <button type="button" class="btn" id="videoLoopBtn" aria-live="polite">구간 시작(A)</button>
           <button type="button" class="btn" id="videoBackBtn" aria-label="10초 뒤로">−10초</button>
           <button type="button" class="btn" id="videoForwardBtn" aria-label="10초 앞으로">+10초</button>
           <input type="range" id="videoSeek" min="0" max="1000" step="1" value="0" aria-label="동영상 위치 이동">
@@ -3971,6 +3972,61 @@ function syncWake(){
 }
 setInterval(syncWake,1000);
 document.addEventListener('visibilitychange',syncWake);
+
+/* ---------- 동영상 구간반복: A 지정 → B 지정 → 해제 ---------- */
+(function(){
+  var btn=$('videoLoopBtn'), a=null, b=null;
+  function fmt(t){ var s=Math.floor(t%60); return Math.floor(t/60)+':'+(s<10?'0':'')+s; }
+  function reset(){ a=b=null; btn.textContent='구간 시작(A)'; btn.classList.remove('btn-gold'); }
+  function back(){ scoreVideo.currentTime=a; }
+  btn.addEventListener('click',function(){
+    if(!scoreVideo.getAttribute('src')) return;
+    var t=scoreVideo.currentTime;
+    if(a===null){ a=t; btn.textContent='A '+fmt(a)+' · 끝(B) 지정'; }
+    else if(b===null){
+      if(t<a+0.5){ toast('시작보다 뒤에서 끝(B)을 눌러 주세요.'); return; }
+      b=t; btn.textContent='반복 '+fmt(a)+'~'+fmt(b)+' 해제'; btn.classList.add('btn-gold');
+      back(); playSelectedVideo();
+    }else reset();
+  });
+  setInterval(function(){
+    if(b!==null && !scoreVideo.paused && !scoreVideo.seeking && scoreVideo.currentTime>=b) back();
+  },50);
+  scoreVideo.addEventListener('ended',function(){ if(b!==null){ back(); playSelectedVideo(); } });
+  scoreVideo.addEventListener('emptied',reset);
+})();
+
+/* ---------- 동영상 좌우 밀기: 오른쪽 앞으로, 왼쪽 뒤로 (화면 너비 = 60초) ---------- */
+(function(){
+  var area=scoreVideo.parentNode, x0=null, y0=0, delta=0, swiped=false;
+  scoreVideo.style.touchAction='pan-y';
+  scoreVideo.draggable=false;
+  area.addEventListener('pointerdown',function(e){
+    swiped=false; delta=0;
+    x0=(e.target===scoreVideo && e.isPrimary && e.button===0) ? e.clientX : null;
+    y0=e.clientY;
+    if(x0!==null){ try{ scoreVideo.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  area.addEventListener('pointermove',function(e){
+    if(x0===null || !isFinite(scoreVideo.duration)) return;
+    var dx=e.clientX-x0;
+    if(!swiped && (Math.abs(dx)<20 || Math.abs(dx)<Math.abs(e.clientY-y0))) return;
+    swiped=true;
+    delta=Math.round(dx/area.clientWidth*60);
+    toast((delta<0?'◀ 뒤로 ':'▶ 앞으로 ')+Math.abs(delta)+'초',800);
+  });
+  area.addEventListener('pointerup',function(){
+    if(x0!==null && swiped && delta){
+      scoreVideo.currentTime=Math.max(0,Math.min(scoreVideo.duration,scoreVideo.currentTime+delta));
+    }
+    x0=null;
+  });
+  area.addEventListener('pointercancel',function(){ x0=null; });
+  /* 밀기 뒤에 따라오는 클릭이 재생·일시정지로 처리되지 않게 막는다 */
+  area.addEventListener('click',function(e){
+    if(swiped){ swiped=false; e.stopPropagation(); e.preventDefault(); }
+  },true);
+})();
 
 /* ---------- 시작 ---------- */
 /* 첫 화면은 항상 처음 상태다: 검색창 비어 있음, 악보추가 접힘, 배율 100%.
